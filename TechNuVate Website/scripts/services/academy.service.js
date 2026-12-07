@@ -1,5 +1,5 @@
 // scripts/services/academy.service.js
-// Handles enrollment and partner code verification
+// Handles course loading, enrollment, and partner-code verification
 // on enroll.html.
 // Replaces: initiatePayment() and verifyPartnerCode()
 //           in enroll.html
@@ -29,7 +29,7 @@ export async function submitEnrollment(event) {
   var ageRange = getFieldValue('age-range');
   var country = getFieldValue('country');
   var state = getFieldValue('stateInput') || getFieldValue('otherStateInput') || undefined;
-  var course = getFieldValue('course');
+  var courseId = getFieldValue('course');
   var partnerCode = getFieldValue('partnerCode') || undefined;
 
   var pricingTier = window.currentTile.toUpperCase();
@@ -57,7 +57,7 @@ export async function submitEnrollment(event) {
     showToast('Please select your country.', 'error');
     return;
   }
-  if (!course) {
+  if (!courseId) {
     showToast('Please select your course.', 'error');
     return;
   }
@@ -80,7 +80,7 @@ export async function submitEnrollment(event) {
         ageRange: ageRange,
         country: country,
         state: state,
-        course: course,
+        courseId: courseId,
         pricingTier: pricingTier,
         partnerCode: pricingTier === 'PARTNER' ? partnerCode : undefined,
         currency: currency,
@@ -88,7 +88,11 @@ export async function submitEnrollment(event) {
       }),
     });
 
-    if (result.ok && result.body.data && result.body.data.flwLink) {
+    if (
+      result.ok &&
+      result.body.data &&
+      (result.body.data.flwLink || result.body.data.isSponsored)
+    ) {
       enableAllFields('formContent');
       var formContent = document.getElementById('formContent');
       if (formContent) {
@@ -100,7 +104,12 @@ export async function submitEnrollment(event) {
           }
         });
       }
-      window.location.href = result.body.data.flwLink;
+      if (result.body.data.flwLink) {
+        window.location.href = result.body.data.flwLink;
+      } else {
+        showToast('Your sponsored enrollment is confirmed.', 'success');
+        if (btnTextSpan) btnTextSpan.textContent = 'Pay Now and Secure Your Spot';
+      }
     } else {
       var errMsg = extractServerMessage(result.body) ||
         'Something went wrong. Please try again.';
@@ -124,6 +133,7 @@ export async function verifyPartnerCode(event) {
 
   var resultEl = document.getElementById('codeValid');
   var code = getFieldValue('partnerCode').toUpperCase();
+  var courseId = getFieldValue('course');
 
   if (!code) {
     if (resultEl) {
@@ -134,10 +144,19 @@ export async function verifyPartnerCode(event) {
     return;
   }
 
+  if (!courseId) {
+    if (resultEl) {
+      resultEl.textContent = 'Please select a course first.';
+      resultEl.style.color = '#E53E3E';
+      resultEl.style.display = 'block';
+    }
+    return;
+  }
+
   try {
-    var result = await apiRequest(ENDPOINTS.ACADEMY_VERIFY_PARTNER_CODE, {
+    var result = await apiRequest(ENDPOINTS.PARTNER_CODE_VERIFY, {
       method: 'POST',
-      body: JSON.stringify({ partnerCode: code }),
+      body: JSON.stringify({ partnerCode: code, courseId: courseId }),
     });
 
     if (!resultEl) return;
@@ -160,5 +179,43 @@ export async function verifyPartnerCode(event) {
       resultEl.style.color = '#E53E3E';
       resultEl.style.display = 'block';
     }
+  }
+}
+
+export async function loadAcademyCourses() {
+  var select = document.getElementById('course');
+  if (!select) return;
+
+  try {
+    var result = await apiRequest(ENDPOINTS.COURSES + '?page=1&limit=50');
+    if (!result.ok || !Array.isArray(result.body.data)) {
+      throw new Error('Course list request failed.');
+    }
+
+    select.innerHTML = '';
+    var placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Select your course';
+    select.appendChild(placeholder);
+
+    result.body.data.forEach(function (course) {
+      var option = document.createElement('option');
+      option.value = course.id;
+      option.textContent = course.title;
+      select.appendChild(option);
+    });
+
+    if (result.body.data.length === 0) {
+      throw new Error('No published courses are available.');
+    }
+    select.dispatchEvent(new Event('change'));
+  } catch (error) {
+    select.innerHTML = '';
+    var failure = document.createElement('option');
+    failure.value = '';
+    failure.textContent = 'Courses could not be loaded';
+    select.appendChild(failure);
+    showToast('Courses could not be loaded. Please refresh and try again.', 'error');
+    console.error('Academy course loading failed:', error);
   }
 }

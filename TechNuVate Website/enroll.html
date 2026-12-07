@@ -1569,21 +1569,7 @@
                   <span class="required">*</span></label
                 >
                 <select class="fsel" id="course" onchange="updateSummary()">
-                  <option value="">Select your course</option>
-                  <option value="Digital Marketing">Digital Marketing</option>
-                  <option value="Product Design">Product Design</option>
-                  <option value="Product Management">Product Management</option>
-                  <option value="Data Analytics">Data Analytics</option>
-                  <option value="Video Editing and Content Creation">
-                    Video Editing and Content Creation
-                  </option>
-                  <option value="Product Marketing">Product Marketing</option>
-                  <option value="Social Media Marketing">
-                    Social Media Marketing
-                  </option>
-                  <option value="Community Management">
-                    Community Management
-                  </option>
+                  <option value="">Loading courses...</option>
                 </select>
               </div>
 
@@ -1683,9 +1669,7 @@
                       </div>
                     </div>
                     <div class="tile-right">
-                      <div class="tile-amount" id="amt-partner">
-                        &#8358;40,000
-                      </div>
+                      <div class="tile-amount" id="amt-partner">Code-based price</div>
                       <span class="tile-badge badge-code">Code Required</span>
                     </div>
                   </div>
@@ -1699,8 +1683,7 @@
                         class="fi"
                         id="partnerCode"
                         type="text"
-                        placeholder="e.g. TNV-SCA2X7K"
-                        maxlength="11"
+                        placeholder="Enter your partner code"
                       />
                       <button class="verify-btn">
                         Verify
@@ -2295,9 +2278,8 @@
 
       // Prices in both currencies
       // NGN prices
-      var PRICES_NGN = { partner: 40000, earlybird: 60000, standard: 80000 };
-      // USD prices (set these to whatever you decide)
-      var PRICES_USD = { partner: 30, earlybird: 45, standard: 60 };
+      var PRICES_NGN = { earlybird: 60000, standard: 80000 };
+      var PRICES_USD = { earlybird: 45, standard: 60 };
 
       var activeCurrency = "NGN"; // default
 
@@ -2308,35 +2290,10 @@
         LAUNCH_DATE.getTime() + 21 * 24 * 60 * 60 * 1000,
       ); // 3 weeks after launch
 
-      // Partner codes.
-      // Structure: 'CODE': { org: 'Organisation Name', cohort: 'Cohort 1' }
-      // Each code is unique and single-use on your backend.
-      // On this frontend, we just validate that the code exists.
-      // Your backend (or Flutterwave webhook) receives the code in the
-      // payment metadata so you can track registrations per partner.
-      //
-      // How to generate codes:
-      // Give each community a batch of random codes, e.g.:
-      // She Code Africa (30 codes): SCA2X7K, SCA9M3P, SCA4R8T ...
-      // WeTech Community (20 codes): WTC6B2N, WTC1K9Q, WTC5J4M ...
-      // Each code is given to one interested member. When they use it here,
-      // the code and their payment is recorded — you see exactly how many
-      // came through each partner by filtering by org name in your records.
-      var PARTNER_CODES = {
-        "TNV-SCA2X7K": { org: "She Code Africa", cohort: "Cohort 1" },
-        "TNV-SCA9M3P": { org: "She Code Africa", cohort: "Cohort 1" },
-        "TNV-SCA4R8T": { org: "She Code Africa", cohort: "Cohort 1" },
-        "TNV-WTC6B2N": { org: "WeTech Community", cohort: "Cohort 1" },
-        "TNV-WTC1K9Q": { org: "WeTech Community", cohort: "Cohort 1" },
-        // Add more codes here before launch
-      };
-
       // =========================================================
 
       var currentTile = "earlybird";
       var currentAmount = 60000;
-      var partnerCodeVerified = false;
-      var partnerOrg = "";
       var earlyBirdActive = new Date() < EARLY_BIRD_DEADLINE;
 
       function formatDeadline(d) {
@@ -2376,14 +2333,14 @@
         // Update tile displayed prices
         var prices = cur === "NGN" ? PRICES_NGN : PRICES_USD;
         var sym = cur === "NGN" ? "&#8358;" : "$";
-        document.getElementById("amt-partner").innerHTML =
-          sym + prices.partner.toLocaleString();
+        document.getElementById("amt-partner").textContent =
+          "Code-based price";
         document.getElementById("amt-earlybird").innerHTML =
           sym + prices.earlybird.toLocaleString();
         document.getElementById("amt-standard").innerHTML =
           sym + prices.standard.toLocaleString();
         // Update current amount
-        currentAmount = prices[currentTile];
+        currentAmount = currentTile === "partner" ? null : prices[currentTile];
         // Update note
         var note = document.getElementById("currencyNote");
         if (note)
@@ -2393,7 +2350,9 @@
               : "Payment will be charged in US Dollars (USD).";
         // Also update pay button label directly
         document.getElementById("btnAmount").innerHTML =
-          sym + currentAmount.toLocaleString();
+          currentAmount === null
+            ? "Continue with code"
+            : sym + currentAmount.toLocaleString();
         updateSummary();
       }
 
@@ -2486,14 +2445,11 @@
 
         if (tier === "partner") {
           document.getElementById("partnerCodeBox").classList.add("visible");
-          var prices = activeCurrency === "NGN" ? PRICES_NGN : PRICES_USD;
-          currentAmount = prices["partner"];
+          currentAmount = null;
         } else {
           document.getElementById("partnerCodeBox").classList.remove("visible");
           document.getElementById("codeValid").style.display = "none";
           document.getElementById("codeInvalid").style.display = "none";
-          partnerCodeVerified = false;
-          partnerOrg = "";
           var prices = activeCurrency === "NGN" ? PRICES_NGN : PRICES_USD;
           currentAmount = prices[tier];
         }
@@ -2536,7 +2492,10 @@
       }
 
       function updateSummary() {
-        var course = document.getElementById("course").value;
+        var courseSelect = document.getElementById("course");
+        var course = courseSelect.options[courseSelect.selectedIndex]
+          ? courseSelect.options[courseSelect.selectedIndex].textContent
+          : "";
         document.getElementById("summCourse").textContent =
           course || "No course selected yet";
         var tierNames = {
@@ -2549,18 +2508,25 @@
         var sym = activeCurrency === "NGN" ? "&#8358;" : "$";
         var altPrices = activeCurrency === "NGN" ? PRICES_USD : PRICES_NGN;
         var altSym = activeCurrency === "NGN" ? "$" : "&#8358;";
-        document.getElementById("summPrice").innerHTML =
-          sym + currentAmount.toLocaleString();
+        document.getElementById("summPrice").textContent =
+          currentTile === "partner"
+            ? "Code-based price"
+            : sym + currentAmount.toLocaleString();
         var usdEl = document.getElementById("summUSD");
-        if (usdEl)
-          usdEl.innerHTML =
-            "\u2248 " +
-            altSym +
-            altPrices[currentTile].toLocaleString() +
-            " " +
-            (activeCurrency === "NGN" ? "USD" : "NGN");
+        if (usdEl) {
+          usdEl.textContent =
+            currentTile === "partner"
+              ? "Calculated by the server"
+              : "\u2248 " +
+                altSym +
+                altPrices[currentTile].toLocaleString() +
+                " " +
+                (activeCurrency === "NGN" ? "USD" : "NGN");
+        }
         document.getElementById("btnAmount").innerHTML =
-          sym + currentAmount.toLocaleString();
+          currentTile === "partner"
+            ? "Continue with code"
+            : sym + currentAmount.toLocaleString();
       }
 
       function getCountry() {
@@ -2660,7 +2626,8 @@
       }
     </script>
     <script type="module">
-      import { submitEnrollment, verifyPartnerCode } from './scripts/services/academy.service.js';
+      import { loadAcademyCourses, submitEnrollment, verifyPartnerCode } from './scripts/services/academy.service.js';
+      loadAcademyCourses();
       document
         .getElementById('payBtn')
         .addEventListener('click', submitEnrollment);
