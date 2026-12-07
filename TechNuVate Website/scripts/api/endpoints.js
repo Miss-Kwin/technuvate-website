@@ -14,7 +14,8 @@ export const ENDPOINTS = {
   // Academy
   ACADEMY_ENROLL:              '/academy/enroll',
   ACADEMY_ENROLL_CONFIRM:      '/academy/enroll/confirm',
-  ACADEMY_VERIFY_PARTNER_CODE: '/academy/verify-partner-code',
+  COURSES:                     '/courses',
+  PARTNER_CODE_VERIFY:         '/partners/codes/verify',
 
   // Labs Pro
   LABS_PRO_APPLY:         '/labs/pro/apply',
