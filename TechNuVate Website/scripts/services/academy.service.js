@@ -205,7 +205,7 @@ export async function verifyPartnerCode(event) {
   }
 }
 
-export async function loadAcademyCourses(preselectedCourseId) {
+export async function loadAcademyCourses(preselectedCourseSlug) {
   var select = document.getElementById('course');
   if (!select) return;
 
@@ -245,12 +245,12 @@ export async function loadAcademyCourses(preselectedCourseId) {
     if (courses.length === 0) {
       throw new Error('No published courses are available.');
     }
-    if (preselectedCourseId) {
-      var hasPreselectedCourse = courses.some(function (course) {
-        return course.id === preselectedCourseId;
+    if (preselectedCourseSlug) {
+      var selectedCourse = courses.find(function (course) {
+        return course.slug === preselectedCourseSlug;
       });
-      if (hasPreselectedCourse) {
-        select.value = preselectedCourseId;
+      if (selectedCourse) {
+        select.value = selectedCourse.id;
       }
     }
     select.dispatchEvent(new Event('change'));
