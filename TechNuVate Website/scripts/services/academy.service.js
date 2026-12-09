@@ -136,6 +136,9 @@ export async function verifyPartnerCode(event) {
   var courseId = getFieldValue('course');
   window.partnerCodeVerified = false;
   window.partnerCodePrice = { NGN: 0, USD: 0 };
+  if (resultEl) resultEl.style.display = 'none';
+  var codeInvalid = document.getElementById('codeInvalid');
+  if (codeInvalid) codeInvalid.style.display = 'none';
   if (typeof window.updatePartnerCardPrice === 'function') {
     window.updatePartnerCardPrice();
   }
