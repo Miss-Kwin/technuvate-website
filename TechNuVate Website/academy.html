@@ -3547,7 +3547,7 @@ href="/blog"
 
           if (courses.length === 0) {
             grid.innerHTML =
-              '<div class="course-card rv d1"><div class="course-top">' +
+              '<div class="course-card on d1"><div class="course-top">' +
               '<div class="course-t">No courses available</div>' +
               '<p class="course-d">Published Academy courses will appear here when they are available.</p>' +
               '</div></div>';
@@ -3556,11 +3556,11 @@ href="/blog"
 
           grid.innerHTML = courses.map(buildCourseCard).join('');
           grid.querySelectorAll('.rv').forEach(function (element) {
-            element.classList.add('visible');
+            element.classList.add('on');
           });
         } catch (error) {
           grid.innerHTML =
-            '<div class="course-card rv d1"><div class="course-top">' +
+            '<div class="course-card on d1"><div class="course-top">' +
             '<div class="course-t">Courses could not be loaded</div>' +
             '<p class="course-d">Please refresh the page to try again.</p>' +
             '</div></div>';
