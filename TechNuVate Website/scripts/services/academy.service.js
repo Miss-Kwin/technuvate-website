@@ -134,6 +134,9 @@ export async function verifyPartnerCode(event) {
   var resultEl = document.getElementById('codeValid');
   var code = getFieldValue('partnerCode').toUpperCase();
   var courseId = getFieldValue('course');
+  window.partnerCodeVerified = false;
+  window.partnerCodePrice = { NGN: 0, USD: 0 };
+  if (typeof updateSummary === 'function') updateSummary();
 
   if (!code) {
     if (resultEl) {
@@ -156,7 +159,11 @@ export async function verifyPartnerCode(event) {
   try {
     var result = await apiRequest(ENDPOINTS.PARTNER_CODE_VERIFY, {
       method: 'POST',
-      body: JSON.stringify({ partnerCode: code, courseId: courseId }),
+      body: JSON.stringify({
+        partnerCode: code,
+        courseId: courseId,
+        currency: window.activeCurrency || 'NGN',
+      }),
     });
 
     if (!resultEl) return;
@@ -168,6 +175,12 @@ export async function verifyPartnerCode(event) {
       resultEl.textContent = serverMsg || 'Partner code verified.';
       resultEl.style.color = '#15803D';
       resultEl.style.display = 'block';
+      window.partnerCodeVerified = true;
+      window.partnerCodePrice = {
+        NGN: Number(result.body.data.priceNgn) || 0,
+        USD: Number(result.body.data.priceUsd) || 0,
+      };
+      if (typeof updateSummary === 'function') updateSummary();
     } else {
       resultEl.textContent = serverMsg || 'Invalid partner code.';
       resultEl.style.color = '#E53E3E';
