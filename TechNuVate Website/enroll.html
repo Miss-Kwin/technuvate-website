@@ -2692,7 +2692,8 @@
     </script>
     <script type="module">
       import { loadAcademyCourses, submitEnrollment, verifyPartnerCode } from './scripts/services/academy.service.js';
-      loadAcademyCourses();
+      var requestedCourseId = new URLSearchParams(window.location.search).get('course');
+      loadAcademyCourses(requestedCourseId);
       var partnerCodeInput = document.getElementById('partnerCode');
       var courseSelect = document.getElementById('course');
       function resetPartnerCodePrice() {
