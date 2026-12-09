@@ -136,6 +136,9 @@ export async function verifyPartnerCode(event) {
   var courseId = getFieldValue('course');
   window.partnerCodeVerified = false;
   window.partnerCodePrice = { NGN: 0, USD: 0 };
+  if (typeof window.updatePartnerCardPrice === 'function') {
+    window.updatePartnerCardPrice();
+  }
   if (typeof updateSummary === 'function') updateSummary();
 
   if (!code) {
@@ -180,6 +183,9 @@ export async function verifyPartnerCode(event) {
         NGN: Number(result.body.data.priceNgn) || 0,
         USD: Number(result.body.data.priceUsd) || 0,
       };
+      if (typeof window.updatePartnerCardPrice === 'function') {
+        window.updatePartnerCardPrice();
+      }
       if (typeof updateSummary === 'function') updateSummary();
     } else {
       resultEl.textContent = serverMsg || 'Invalid partner code.';
