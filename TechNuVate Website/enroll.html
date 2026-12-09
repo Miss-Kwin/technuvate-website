@@ -1616,7 +1616,7 @@
                       transition: all 0.2s;
                     "
                   >
-                    &#8358; Naira (NGN)
+                    ₦ Naira (NGN)
                   </button>
                   <button
                     id="btn-usd"
@@ -1729,7 +1729,7 @@
                     </div>
                     <div class="tile-right">
                       <div class="tile-amount" id="amt-earlybird">
-                        &#8358;60,000
+                        ₦60,000
                       </div>
                       <span class="tile-badge badge-open" id="earlybirdBadge"
                         >Open</span
@@ -1759,7 +1759,7 @@
                     </div>
                     <div class="tile-right">
                       <div class="tile-amount" id="amt-standard">
-                        &#8358;80,000
+                        ₦80,000
                       </div>
                       <span class="tile-badge badge-closed" id="standardBadge"
                         >Not Yet Available</span
@@ -1830,7 +1830,7 @@
 
               <button class="pay-btn" id="payBtn">
                 <span>Pay Now and Secure Your Spot</span>
-                <span class="pay-btn-amount" id="btnAmount">&#8358;60,000</span>
+                <span class="pay-btn-amount" id="btnAmount">₦60,000</span>
               </button>
               <p
                 style="
@@ -1903,7 +1903,7 @@
             <div class="summary-divider"></div>
             <div class="summary-total-row">
               <span class="summary-total-l">Total</span>
-              <span class="summary-total-v" id="summPrice">&#8358;60,000</span>
+              <span class="summary-total-v" id="summPrice">₦60,000</span>
               <span
                 style="
                   font-size: 12px;
@@ -2282,6 +2282,11 @@
       var PRICES_USD = { earlybird: 45, standard: 60 };
 
       var activeCurrency = "NGN"; // default
+      var partnerCodeVerified = false;
+      var partnerCodePrice = { NGN: 0, USD: 0 };
+      window.activeCurrency = activeCurrency;
+      window.partnerCodeVerified = partnerCodeVerified;
+      window.partnerCodePrice = partnerCodePrice;
 
       // Set your public launch date. Early bird runs for exactly 3 weeks from this date.
       // Format: new Date(YEAR, MONTH (0=Jan, 11=Dec), DAY, HOUR, MINUTE)
@@ -2316,6 +2321,7 @@
 
       function setCurrency(cur) {
         activeCurrency = cur;
+        window.activeCurrency = cur;
         // Toggle button styles
         var ngnBtn = document.getElementById("btn-ngn");
         var usdBtn = document.getElementById("btn-usd");
@@ -2332,9 +2338,13 @@
         }
         // Update tile displayed prices
         var prices = cur === "NGN" ? PRICES_NGN : PRICES_USD;
-        var sym = cur === "NGN" ? "&#8358;" : "$";
+        var sym = cur === "NGN" ? "₦" : "$";
         document.getElementById("amt-partner").textContent =
-          "Code-based price";
+          window.partnerCodeVerified
+            ? sym + (cur === "NGN"
+                ? window.partnerCodePrice.NGN.toLocaleString()
+                : window.partnerCodePrice.USD.toLocaleString())
+            : cur === "NGN" ? "₦0" : "$0";
         document.getElementById("amt-earlybird").innerHTML =
           sym + prices.earlybird.toLocaleString();
         document.getElementById("amt-standard").innerHTML =
@@ -2445,7 +2455,12 @@
 
         if (tier === "partner") {
           document.getElementById("partnerCodeBox").classList.add("visible");
-          currentAmount = null;
+          window.partnerCodeVerified = false;
+          window.partnerCodePrice = { NGN: 0, USD: 0 };
+          currentAmount =
+            window.partnerCodeVerified
+              ? window.partnerCodePrice[activeCurrency]
+              : 0;
         } else {
           document.getElementById("partnerCodeBox").classList.remove("visible");
           document.getElementById("codeValid").style.display = "none";
@@ -2505,27 +2520,47 @@
         };
         document.getElementById("summTier").textContent =
           tierNames[currentTile];
-        var sym = activeCurrency === "NGN" ? "&#8358;" : "$";
+        var sym = activeCurrency === "NGN" ? "₦" : "$";
         var altPrices = activeCurrency === "NGN" ? PRICES_USD : PRICES_NGN;
-        var altSym = activeCurrency === "NGN" ? "$" : "&#8358;";
-        document.getElementById("summPrice").textContent =
-          currentTile === "partner"
-            ? "Code-based price"
-            : sym + currentAmount.toLocaleString();
+        var altSym = activeCurrency === "NGN" ? "$" : "₦";
+        if (currentTile === "partner") {
+          var partnerPrice = window.partnerCodeVerified
+            ? window.partnerCodePrice
+            : { NGN: 0, USD: 0 };
+          document.getElementById("summPrice").textContent =
+            activeCurrency === "NGN"
+              ? "₦" + partnerPrice.NGN.toLocaleString()
+              : "$" + partnerPrice.USD.toLocaleString();
+        } else {
+          document.getElementById("summPrice").textContent =
+            sym + currentAmount.toLocaleString();
+        }
         var usdEl = document.getElementById("summUSD");
         if (usdEl) {
-          usdEl.textContent =
-            currentTile === "partner"
-              ? "Calculated by the server"
-              : "\u2248 " +
-                altSym +
-                altPrices[currentTile].toLocaleString() +
-                " " +
-                (activeCurrency === "NGN" ? "USD" : "NGN");
+          if (currentTile === "partner") {
+            var partnerPrice = window.partnerCodeVerified
+              ? window.partnerCodePrice
+              : { NGN: 0, USD: 0 };
+            usdEl.textContent =
+              activeCurrency === "NGN"
+                ? "\u2248 $" + partnerPrice.USD.toLocaleString() + " USD"
+                : "\u2248 ₦" + partnerPrice.NGN.toLocaleString() + " NGN";
+          } else {
+            usdEl.textContent =
+              "\u2248 " +
+              altSym +
+              altPrices[currentTile].toLocaleString() +
+              " " +
+              (activeCurrency === "NGN" ? "USD" : "NGN");
+          }
         }
         document.getElementById("btnAmount").innerHTML =
           currentTile === "partner"
-            ? "Continue with code"
+            ? window.partnerCodeVerified
+              ? sym + window.partnerCodePrice[
+                  activeCurrency
+                ].toLocaleString()
+              : activeCurrency === "NGN" ? "₦0" : "$0"
             : sym + currentAmount.toLocaleString();
       }
 
@@ -2628,6 +2663,19 @@
     <script type="module">
       import { loadAcademyCourses, submitEnrollment, verifyPartnerCode } from './scripts/services/academy.service.js';
       loadAcademyCourses();
+      var partnerCodeInput = document.getElementById('partnerCode');
+      var courseSelect = document.getElementById('course');
+      function resetPartnerCodePrice() {
+        window.partnerCodeVerified = false;
+        window.partnerCodePrice = { NGN: 0, USD: 0 };
+        if (typeof updateSummary === 'function') updateSummary();
+      }
+      if (partnerCodeInput) {
+        partnerCodeInput.addEventListener('input', resetPartnerCodePrice);
+      }
+      if (courseSelect) {
+        courseSelect.addEventListener('change', resetPartnerCodePrice);
+      }
       document
         .getElementById('payBtn')
         .addEventListener('click', submitEnrollment);
