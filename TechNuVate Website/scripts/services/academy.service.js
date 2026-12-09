@@ -170,9 +170,10 @@ export async function verifyPartnerCode(event) {
     });
 
     if (!resultEl) return;
-    var serverMsg = result.body && result.body.data
-      ? result.body.data.message
-      : null;
+    var serverMsg = extractServerMessage(result.body) ||
+      (result.body && result.body.data
+        ? result.body.data.message
+        : null);
 
     if (result.ok && result.body.data && result.body.data.valid) {
       resultEl.textContent = serverMsg || 'Partner code verified.';
