@@ -1669,7 +1669,7 @@
                       </div>
                     </div>
                     <div class="tile-right">
-                      <div class="tile-amount" id="amt-partner">Code-based price</div>
+                      <div class="tile-amount" id="amt-partner">₦0</div>
                       <span class="tile-badge badge-code">Code Required</span>
                     </div>
                   </div>
@@ -2366,6 +2366,19 @@
         updateSummary();
       }
 
+      function updatePartnerCardPrice() {
+        var partnerCardAmount = document.getElementById("amt-partner");
+        if (!partnerCardAmount) return;
+
+        var partnerPrice = window.partnerCodeVerified
+          ? window.partnerCodePrice
+          : { NGN: 0, USD: 0 };
+        partnerCardAmount.textContent =
+          activeCurrency === "NGN"
+            ? "₦" + partnerPrice.NGN.toLocaleString()
+            : "$" + partnerPrice.USD.toLocaleString();
+      }
+
       function init() {
         document.getElementById("ebDeadlineText").textContent =
           formatDeadline(EARLY_BIRD_DEADLINE);
@@ -2511,6 +2524,16 @@
         var course = courseSelect.options[courseSelect.selectedIndex]
           ? courseSelect.options[courseSelect.selectedIndex].textContent
           : "";
+        var partnerCardAmount = document.getElementById("amt-partner");
+        var partnerPrice = window.partnerCodeVerified
+          ? window.partnerCodePrice
+          : { NGN: 0, USD: 0 };
+        if (partnerCardAmount) {
+          partnerCardAmount.textContent =
+            activeCurrency === "NGN"
+              ? "₦" + partnerPrice.NGN.toLocaleString()
+              : "$" + partnerPrice.USD.toLocaleString();
+        }
         document.getElementById("summCourse").textContent =
           course || "No course selected yet";
         var tierNames = {
@@ -2668,6 +2691,9 @@
       function resetPartnerCodePrice() {
         window.partnerCodeVerified = false;
         window.partnerCodePrice = { NGN: 0, USD: 0 };
+        if (typeof window.updatePartnerCardPrice === 'function') {
+          window.updatePartnerCardPrice();
+        }
         if (typeof updateSummary === 'function') updateSummary();
       }
       if (partnerCodeInput) {
