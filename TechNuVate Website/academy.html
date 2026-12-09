@@ -1807,7 +1807,7 @@ href="/blog"
             </div>
           </div>
         </div>
-        <div class="courses-grid">
+        <div class="courses-grid" id="staticCoursesGrid" style="display: none">
           <!-- 1. DIGITAL MARKETING — OPEN -->
           <div class="course-card rv d1" id="digital-marketing">
             <div class="course-top">
@@ -2506,6 +2506,14 @@ href="/blog"
               >
                 Notify Me When Open
               </button>
+            </div>
+          </div>
+        </div>
+        <div class="courses-grid" id="academyCoursesGrid" aria-live="polite">
+          <div class="course-card rv d1">
+            <div class="course-top">
+              <div class="course-t">Loading courses...</div>
+              <p class="course-d">Fetching the latest published Academy courses.</p>
             </div>
           </div>
         </div>
@@ -3447,7 +3455,124 @@ href="/blog"
     </script>
     <script type="module">
       import { showToast } from './scripts/utils/toast.js';
+      import { apiRequest } from './scripts/api/client.js';
+      import { ENDPOINTS } from './scripts/api/endpoints.js';
       window.showToast = showToast;
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function durationInMonths(durationWeeks) {
+        const weeks = Number(durationWeeks);
+        if (!Number.isFinite(weeks) || weeks <= 0) return 'Flexible duration';
+        const months = Math.ceil(weeks / 4);
+        return `${months} ${months === 1 ? 'Month' : 'Months'}`;
+      }
+
+      function courseIcon(course) {
+        if (course.thumbnailUrl) {
+          return '<img src="' + escapeHtml(course.thumbnailUrl) +
+            '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:12px">';
+        }
+        return '<i class="bi bi-mortarboard-fill"></i>';
+      }
+
+      function buildCourseCard(course, index) {
+        const outcomes = Array.isArray(course.learningOutcomes)
+          ? course.learningOutcomes.filter(function (item) {
+              return typeof item === 'string' && item.trim();
+            })
+          : [];
+        const moduleItems = outcomes.length
+          ? outcomes.map(function (outcome) {
+              return '<div class="module-item"><span class="module-dot"></span>' +
+                escapeHtml(outcome) + '</div>';
+            }).join('')
+          : '<div class="module-item"><span class="module-dot"></span>Course details coming soon</div>';
+
+        return '<article class="course-card rv d' + ((index % 2) + 1) +
+          '" id="' + escapeHtml(course.slug) + '">' +
+          '<div class="course-top">' +
+          '<div class="course-ico">' + courseIcon(course) + '</div>' +
+          '<div class="course-t">' + escapeHtml(course.title) + '</div>' +
+          '<p class="course-d">' + escapeHtml(course.excerpt) + '</p>' +
+          '</div>' +
+          '<div class="course-modules">' +
+          '<div class="module-title">What you will cover</div>' +
+          '<div class="module-list">' + moduleItems + '</div>' +
+          '</div>' +
+          '<div class="course-bottom">' +
+          '<div class="course-meta">' +
+          '<div class="course-meta-item"><span class="course-meta-ico"><i class="bi bi-calendar-event"></i></span>' +
+          escapeHtml(durationInMonths(course.durationWeeks)) + '</div>' +
+          '<div class="course-meta-item"><span class="course-meta-ico"><i class="bi bi-display"></i></span>3 Sessions/Week</div>' +
+          '<div class="course-meta-item"><span class="course-meta-ico"><i class="bi bi-trophy-fill"></i></span>Certificate</div>' +
+          '</div>' +
+          '<a href="/enroll?course=' + encodeURIComponent(course.id) +
+          '" class="enroll-btn">Enroll Now &rarr;</a>' +
+          '</div>' +
+          '</article>';
+      }
+
+      async function loadAcademyCourses() {
+        const grid = document.getElementById('academyCoursesGrid');
+        if (!grid) return;
+
+        try {
+          const courses = [];
+          let page = 1;
+          let hasNextPage = true;
+
+          while (hasNextPage) {
+            const result = await apiRequest(
+              ENDPOINTS.COURSES + '?page=' + page + '&limit=50',
+            );
+            if (!result.ok || !Array.isArray(result.body.data)) {
+              throw new Error('Course list request failed.');
+            }
+
+            courses.push(...result.body.data);
+            hasNextPage = Boolean(
+              result.body.pagination && result.body.pagination.hasNextPage,
+            );
+            page += 1;
+            if (page > 100) break;
+          }
+
+          if (courses.length === 0) {
+            grid.innerHTML =
+              '<div class="course-card rv d1"><div class="course-top">' +
+              '<div class="course-t">No courses available</div>' +
+              '<p class="course-d">Published Academy courses will appear here when they are available.</p>' +
+              '</div></div>';
+            return;
+          }
+
+          grid.innerHTML = courses.map(buildCourseCard).join('');
+          grid.querySelectorAll('.rv').forEach(function (element) {
+            element.classList.add('visible');
+          });
+        } catch (error) {
+          grid.innerHTML =
+            '<div class="course-card rv d1"><div class="course-top">' +
+            '<div class="course-t">Courses could not be loaded</div>' +
+            '<p class="course-d">Please refresh the page to try again.</p>' +
+            '</div></div>';
+          showToast(
+            'Courses could not be loaded. Please refresh and try again.',
+            'error',
+          );
+          console.error('Academy course loading failed:', error);
+        }
+      }
+
+      loadAcademyCourses();
     </script>
   </body>
 </html>

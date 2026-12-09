@@ -2276,10 +2276,15 @@
       // ── Supabase + Resend config ─────────────────────────────────
       var ADMIN_EMAIL = "academy@technuvate.com"; // enrollment notifications go here
 
-      // Prices in both currencies
-      // NGN prices
-      var PRICES_NGN = { earlybird: 60000, standard: 80000 };
-      var PRICES_USD = { earlybird: 45, standard: 60 };
+      // Mirrored from server: server/src/modules/academy/constants/academy.constants.ts
+      // The server re-validates both availability and price during enrollment.
+      var ACADEMY_PRICING_CONFIG = Object.freeze({
+        EARLY_BIRD_OPEN: false,
+        PRICES_NGN: Object.freeze({ earlybird: 60000, standard: 80000 }),
+        PRICES_USD: Object.freeze({ earlybird: 45, standard: 60 }),
+      });
+      var PRICES_NGN = ACADEMY_PRICING_CONFIG.PRICES_NGN;
+      var PRICES_USD = ACADEMY_PRICING_CONFIG.PRICES_USD;
 
       var activeCurrency = "NGN"; // default
       var partnerCodeVerified = false;
@@ -2290,7 +2295,7 @@
 
       // Set your public launch date. Early bird runs for exactly 3 weeks from this date.
       // Format: new Date(YEAR, MONTH (0=Jan, 11=Dec), DAY, HOUR, MINUTE)
-      var LAUNCH_DATE = new Date(2026, 4, 1, 0, 0, 0); // UPDATE THIS to your actual launch date
+      var LAUNCH_DATE = new Date(2026, 4, 1, 0, 0, 0);
       var EARLY_BIRD_DEADLINE = new Date(
         LAUNCH_DATE.getTime() + 21 * 24 * 60 * 60 * 1000,
       ); // 3 weeks after launch
@@ -2299,7 +2304,9 @@
 
       var currentTile = "earlybird";
       var currentAmount = 60000;
-      var earlyBirdActive = new Date() < EARLY_BIRD_DEADLINE;
+      var earlyBirdActive =
+        ACADEMY_PRICING_CONFIG.EARLY_BIRD_OPEN &&
+        new Date() < EARLY_BIRD_DEADLINE;
 
       function formatDeadline(d) {
         var months = [
@@ -2685,12 +2692,17 @@
     </script>
     <script type="module">
       import { loadAcademyCourses, submitEnrollment, verifyPartnerCode } from './scripts/services/academy.service.js';
-      loadAcademyCourses();
+      var requestedCourseId = new URLSearchParams(window.location.search).get('course');
+      loadAcademyCourses(requestedCourseId);
       var partnerCodeInput = document.getElementById('partnerCode');
       var courseSelect = document.getElementById('course');
       function resetPartnerCodePrice() {
         window.partnerCodeVerified = false;
         window.partnerCodePrice = { NGN: 0, USD: 0 };
+        var codeValid = document.getElementById('codeValid');
+        var codeInvalid = document.getElementById('codeInvalid');
+        if (codeValid) codeValid.style.display = 'none';
+        if (codeInvalid) codeInvalid.style.display = 'none';
         if (typeof window.updatePartnerCardPrice === 'function') {
           window.updatePartnerCardPrice();
         }

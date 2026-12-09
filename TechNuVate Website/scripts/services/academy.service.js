@@ -136,6 +136,9 @@ export async function verifyPartnerCode(event) {
   var courseId = getFieldValue('course');
   window.partnerCodeVerified = false;
   window.partnerCodePrice = { NGN: 0, USD: 0 };
+  if (resultEl) resultEl.style.display = 'none';
+  var codeInvalid = document.getElementById('codeInvalid');
+  if (codeInvalid) codeInvalid.style.display = 'none';
   if (typeof window.updatePartnerCardPrice === 'function') {
     window.updatePartnerCardPrice();
   }
@@ -202,14 +205,28 @@ export async function verifyPartnerCode(event) {
   }
 }
 
-export async function loadAcademyCourses() {
+export async function loadAcademyCourses(preselectedCourseId) {
   var select = document.getElementById('course');
   if (!select) return;
 
   try {
-    var result = await apiRequest(ENDPOINTS.COURSES + '?page=1&limit=50');
-    if (!result.ok || !Array.isArray(result.body.data)) {
-      throw new Error('Course list request failed.');
+    var courses = [];
+    var page = 1;
+    var hasNextPage = true;
+
+    while (hasNextPage) {
+      var result = await apiRequest(
+        ENDPOINTS.COURSES + '?page=' + page + '&limit=50',
+      );
+      if (!result.ok || !Array.isArray(result.body.data)) {
+        throw new Error('Course list request failed.');
+      }
+      courses.push(...result.body.data);
+      hasNextPage = Boolean(
+        result.body.pagination && result.body.pagination.hasNextPage,
+      );
+      page += 1;
+      if (page > 100) break;
     }
 
     select.innerHTML = '';
@@ -218,15 +235,23 @@ export async function loadAcademyCourses() {
     placeholder.textContent = 'Select your course';
     select.appendChild(placeholder);
 
-    result.body.data.forEach(function (course) {
+    courses.forEach(function (course) {
       var option = document.createElement('option');
       option.value = course.id;
       option.textContent = course.title;
       select.appendChild(option);
     });
 
-    if (result.body.data.length === 0) {
+    if (courses.length === 0) {
       throw new Error('No published courses are available.');
+    }
+    if (preselectedCourseId) {
+      var hasPreselectedCourse = courses.some(function (course) {
+        return course.id === preselectedCourseId;
+      });
+      if (hasPreselectedCourse) {
+        select.value = preselectedCourseId;
+      }
     }
     select.dispatchEvent(new Event('change'));
   } catch (error) {
